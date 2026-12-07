@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random User Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 480px;
+      margin: 60px auto;
+      padding: 24px;
+      border: 1px solid #d0d7de;
+      border-radius: 10px;
+      text-align: center;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #1f883d;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1a7f37;
+    }
+    #status {
+      margin-top: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Random User File Generator</h2>
+  <p>Users ki count aur file format select karein:</p>
+
+  <input type="number" id="count" value="5" min="1" max="100">
+
+  <select id="format">
+    <option value="json">JSON (.json)</option>
+    <option value="csv">CSV (.csv)</option>
+  </select>
+
+  <button id="downloadBtn" type="button">Generate &amp; Download File</button>
+
+  <div id="status"></div>
+
+  <script>
+    const btn = document.getElementById("downloadBtn");
+    const statusEl = document.getElementById("status");
+
+    btn.addEventListener("click", async () => {
+      const count = Number(document.getElementById("count").value) || 1;
+      const format = document.getElementById("format").value;
+
+      statusEl.style.color = "#0969da";
+      statusEl.textContent = "API se data aa raha hai...";
+
+      try {
+        const res = await fetch(`https://randomuser.me/api/?results=${count}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const users = data.results;
+
+        let content = "";
+        let filename = "";
+        let mime = "";
+
+        if (format === "json") {
+          content = JSON.stringify(users, null, 2);
+          filename = `random_users_${count}.json`;
+          mime = "application/json";
+        } else {
+          const headers = ["First Name", "Last Name", "Gender", "Email", "Phone", "Country"];
+          const rows = users.map((u) =>
+            [
+              u.name.first,
+              u.name.last,
+              u.gender,
+              u.email,
+              u.phone,
+              u.location.country
+            ]
+              .map((v) => `"${String(v).replaceAll('"', '""')}"`)
+              .join(",")
+          );
+          content = [headers.join(","), ...rows].join("\n");
+          filename = `random_users_${count}.csv`;
+          mime = "text/csv;charset=utf-8;";
+        }
+
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        statusEl.style.color = "#1f883d";
+        statusEl.textContent = `Download ho gayi: ${filename}`;
+      } catch (err) {
+        statusEl.style.color = "#cf222e";
+        statusEl.textContent = "Data fetch nahi ho saka. Internet ya API check karein.";
+      }
+    });
+  </script>
+
+</body>
+</html>
